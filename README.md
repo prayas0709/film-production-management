@@ -1,5 +1,7 @@
 # Clapboard: Film Production Management System
 
+**Live demo:** https://clapboard-igfa.onrender.com - seeded demo data, no login. Hosted on the Render free tier, so the first click after idle can take up to a minute to wake.
+
 Plan a shoot: scenes, shooting days, cast and crew, locations and budget, in one place. The scheduler refuses plans that can't work, and the budget forecasts cost from the schedule. Zero dependencies, Node.js 22.5+.
 
 ![Overview](docs/overview.png)
