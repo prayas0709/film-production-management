@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Clapboard | Film Production Management</title>
+<style>
+:root{--bg:#14110f;--card:#211c18;--line:#3a322b;--tx:#f3ece4;--mut:#a89c90;--ac:#f5b942;--ok:#6ee7a0;--warn:#fbbf24;--bad:#f87171}
+*{box-sizing:border-box}body{margin:0;font:14px/1.45 system-ui,Segoe UI,sans-serif;background:var(--bg);color:var(--tx)}
+header{display:flex;align-items:center;gap:22px;padding:14px 28px;border-bottom:1px solid var(--line);background:#0e0c0a}
+.logo{font-weight:800;font-size:20px}.logo b{color:var(--ac)}nav button{background:none;border:0;color:var(--mut);padding:8px 14px;font:inherit;cursor:pointer;border-radius:8px}nav button.on{background:var(--card);color:var(--ac);font-weight:600}
+main{padding:24px 28px;max-width:1200px;margin:auto}.hide{display:none}.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:14px}.kpi .l{color:var(--mut);font-size:12px;text-transform:uppercase;letter-spacing:.5px}.kpi .v{font-size:26px;font-weight:700}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}h3{margin:0 0 12px;font-size:13px;color:var(--mut);text-transform:uppercase;letter-spacing:.5px}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}th{color:var(--mut);font-size:12px}.n{text-align:right}
+.track{height:10px;background:#2e2822;border-radius:6px;overflow:hidden;position:relative}.fill{height:100%}.brow{margin:12px 0}.brow .top{display:flex;justify-content:space-between;margin-bottom:4px}
+.pill{padding:2px 9px;border-radius:99px;font-size:12px;font-weight:600}.planned{background:#3a322b;color:var(--mut)}.shot{background:#064e3b;color:var(--ok)}.unsched{background:#78350f;color:var(--warn)}
+.days{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px}.day h4{margin:0 0 2px;font-size:16px}.day .sub{color:var(--mut);margin-bottom:10px}
+.sc{background:#2a231e;border-radius:8px;padding:8px 10px;margin:6px 0;display:flex;justify-content:space-between;gap:8px}.sc small{color:var(--mut)}
+.tag.cast{border-left:3px solid var(--ac)}.tag.crew{border-left:3px solid #60a5fa}.tag{display:inline-block;background:#2e2822;border-radius:6px;padding:1px 7px;margin:2px 3px 0 0;font-size:12px}
+.alert{background:#7f1d1d;border-radius:8px;padding:10px 14px;margin-bottom:14px}.msg{margin:10px 0;padding:10px 14px;border-radius:8px}.msg.e{background:#7f1d1d}.msg.s{background:#064e3b}
+form{display:flex;flex-wrap:wrap;gap:10px;align-items:end}label{display:flex;flex-direction:column;gap:4px;color:var(--mut);font-size:12px}
+input,select{background:var(--bg);border:1px solid var(--line);color:var(--tx);padding:8px 10px;border-radius:8px;font:inherit}button.pri{background:var(--ac);color:#201400;border:0;padding:8px 14px;border-radius:8px;font-weight:700;cursor:pointer}button.sm{padding:3px 9px;font-size:12px}
+</style></head><body>
+<header><div class="logo">Clap<b>board</b></div><nav id="nav"><button data-t="ov" class="on">Overview</button><button data-t="sch">Schedule</button><button data-t="scn">Scenes</button><button data-t="bud">Budget</button><button data-t="team">Cast &amp; crew</button></nav></header>
+<main id="m"></main>
+<script>
+const $=s=>document.querySelector(s),inr=n=>(n<0?'-':'')+'₹'+Math.abs(Math.round(n)).toLocaleString('en-IN');
+const api=(p,b)=>fetch('/api/'+p,b?{method:'POST',body:JSON.stringify(b)}:{}).then(async r=>{const j=await r.json();if(!r.ok)throw new Error(j.error);return j});
+const dt=d=>new Date(d+'T00:00').toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'});
+let cur='ov',note='';document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{cur=b.dataset.t;note='';document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));load()});
+const bc=s=>s==='over'?'var(--bad)':s==='warn'?'var(--warn)':'var(--ok)';
+const budRows=b=>b.map(x=>{const mx=Math.max(x.budget,x.forecast);return `<div class="brow"><div class="top"><span>${x.department}</span><span>${inr(x.forecast)} of ${inr(x.budget)} <b style="color:${bc(x.status)}">${x.variance<0?'over by '+inr(-x.variance):inr(x.variance)+' left'}</b></span></div>
+<div class="track"><div class="fill" style="width:${x.spent/mx*100}%;background:var(--ac);float:left"></div><div class="fill" style="width:${x.committed/mx*100}%;background:${bc(x.status)};opacity:.55;float:left"></div></div></div>`}).join('');
+const msg=()=>note?`<div class="msg ${note.startsWith('!')?'e':'s'}">${note.replace(/^!/,'')}</div>`:'';
+async function load(){const m=$('#m');
+ if(cur==='ov'){const [o,s,b]=await Promise.all([api('overview'),api('schedule'),api('budget')]);const nx=s.find(d=>d.scenes.length);
+  m.innerHTML=`${o.conflicts.map(c=>`<div class="alert">⚠ Conflict: ${c.name} is booked for scene ${c.scene} on ${dt(c.date)} but marked unavailable.</div>`).join('')}
+  <div class="kpis"><div class="card kpi"><div class="l">Scenes shot</div><div class="v">${o.scenes.shot} / ${o.scenes.total}</div></div><div class="card kpi"><div class="l">Scheduled</div><div class="v">${o.scenes.scheduled} <small style="color:var(--warn);font-size:13px">${o.scenes.unscheduled} to place</small></div></div>
+  <div class="card kpi"><div class="l">Shoot days</div><div class="v">${o.shootDays}</div></div><div class="card kpi"><div class="l">Forecast vs budget</div><div class="v" style="color:${o.forecast>o.budget?'var(--bad)':'var(--ok)'}">${inr(o.forecast)}</div><div style="color:var(--mut)">of ${inr(o.budget)}</div></div></div>
+  <div class="grid"><div class="card"><h3>Budget: spent (gold) + committed to schedule</h3>${budRows(b)}</div>
+  <div class="card"><h3>Next shoot day</h3>${nx?`<h4 style="margin:0">${dt(nx.date)} · ${nx.location}</h4><p style="color:var(--mut)">${nx.hours}h of ${nx.maxHours}h · day cost ${inr(nx.cost)}</p>${nx.scenes.map(x=>`<div class="sc"><span>Sc ${x.number} ${x.heading.split(' - ')[1]||''}</span><small>${x.est_hours}h</small></div>`).join('')}<p>${nx.cast.map(c=>`<span class="tag cast">${c}</span>`).join('')}${nx.crew.map(c=>`<span class="tag crew">${c}</span>`).join('')}</p>`:'Nothing scheduled.'}</div></div>`}
+ if(cur==='sch'){const [s,sc]=await Promise.all([api('schedule'),api('scenes')]);const un=sc.filter(x=>!x.shoot_day_id);
+  m.innerHTML=msg()+`<div class="card" style="margin-bottom:14px"><h3>Place a scene on a shoot day</h3><form id="f"><label>Scene<select name="sceneId">${un.map(x=>`<option value="${x.id}">Sc ${x.number} · ${x.heading}</option>`).join('')}</select></label>
+  <label>Day<select name="dayId">${s.map(d=>`<option value="${d.id}">${dt(d.date)}${d.location?' · '+d.location:''} (${d.hours}/${d.maxHours}h)</option>`).join('')}</select></label><button class="pri">Schedule</button></form></div>
+  <div class="days">${s.map(d=>`<div class="card day"><h4>${dt(d.date)}</h4><div class="sub">${d.location||'No scenes yet'} · ${d.hours}/${d.maxHours}h · ${inr(d.cost)}</div>
+  <div class="track"><div class="fill" style="width:${d.hours/d.maxHours*100}%;background:var(--ac)"></div></div>${d.scenes.map(x=>`<div class="sc"><span>Sc ${x.number}<br><small>${x.heading}</small></span><span class="pill ${x.status}">${x.status}</span></div>`).join('')}
+  <p>${d.cast.map(c=>`<span class="tag cast">${c}</span>`).join('')}${d.crew.map(c=>`<span class="tag crew">${c}</span>`).join('')}</p></div>`).join('')}</div>`;
+  $('#f').onsubmit=async e=>{e.preventDefault();const o=Object.fromEntries(new FormData(e.target));try{await api('schedule',{sceneId:+o.sceneId,dayId:+o.dayId});note='Scene scheduled.'}catch(x){note='!'+x.message}load()}}
+ if(cur==='scn'){const sc=await api('scenes');
+  m.innerHTML=msg()+`<div class="card"><table><tr><th>#</th><th>Scene</th><th>Location</th><th>Cast</th><th class="n">Hours</th><th>Day</th><th></th></tr>${sc.map(x=>`<tr><td>${x.number}</td><td>${x.heading}</td><td>${x.location}</td><td>${x.cast||''}</td><td class="n">${x.est_hours}</td>
+  <td>${x.status==='shot'?'<span class="pill shot">shot</span>':x.day?dt(x.day):'<span class="pill unsched">unscheduled</span>'}</td><td>${x.day&&x.status!=='shot'?`<button class="pri sm" data-id="${x.id}">Mark shot</button>`:''}</td></tr>`).join('')}</table></div>`;
+  document.querySelectorAll('button[data-id]').forEach(b=>b.onclick=async()=>{await api('shot',{sceneId:+b.dataset.id});load()})}
+ if(cur==='bud'){const [b,ex]=await Promise.all([api('budget'),api('expenses')]);
+  m.innerHTML=msg()+`<div class="grid"><div class="card"><h3>Budget vs forecast</h3>${budRows(b)}</div><div class="card"><h3>Log an expense</h3><form id="f"><label>Date<input type="date" name="date" value="${new Date().toISOString().slice(0,10)}"></label>
+  <label>Department<select name="department">${b.map(x=>`<option>${x.department}</option>`).join('')}</select></label><label>Amount (₹)<input name="amount" type="number" min="1" required></label><label>Note<input name="note"></label><button class="pri">Add</button></form></div></div>
+  <div class="card"><h3>Expenses</h3><table><tr><th>Date</th><th>Dept</th><th>Note</th><th class="n">Amount</th></tr>${ex.map(x=>`<tr><td>${x.date}</td><td>${x.department}</td><td>${x.note}</td><td class="n">${inr(x.amount)}</td></tr>`).join('')}</table></div>`;
+  $('#f').onsubmit=async e=>{e.preventDefault();const o=Object.fromEntries(new FormData(e.target));try{await api('expenses',o);note='Expense logged.'}catch(x){note='!'+x.message}load()}}
+ if(cur==='team'){const p=await api('people');
+  m.innerHTML=`<div class="card"><table><tr><th>Name</th><th>Role</th><th>Type</th><th class="n">Day rate</th></tr>${p.map(x=>`<tr><td>${x.name}</td><td>${x.role}</td><td>${x.kind==='cast'?'cast':'crew'}</td><td class="n">${inr(x.day_rate)}</td></tr>`).join('')}</table></div>`}}
+load();
+</script></body></html>

@@ -1,0 +1,9 @@
+{
+  "name": "film-production-management",
+  "version": "1.0.0",
+  "description": "Film production manager: shooting schedule, cast and crew, locations and budget tracking. Zero dependencies.",
+  "main": "src/server.js",
+  "scripts": { "start": "node src/server.js", "seed": "node src/seed.js", "test": "node --test test/*.test.js" },
+  "engines": { "node": ">=22.5" },
+  "license": "MIT"
+}
